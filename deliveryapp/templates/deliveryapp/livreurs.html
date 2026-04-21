@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Livreurs{% endblock %}
+{% block content %}
+<h4 class="mb-4"><i class="bi bi-people-fill"></i> Liste des livreurs</h4>
+
+<div class="row g-3">
+  {% for lv in livreurs %}
+  <div class="col-md-4 col-sm-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body text-center">
+
+        <!-- Avatar : carte_id ou placeholder -->
+        {% if lv.carte_id %}
+          <img src="{{ lv.carte_id.url }}" class="rounded-circle mb-3"
+               style="width:80px;height:80px;object-fit:cover;" alt="ID">
+        {% else %}
+          <div class="rounded-circle bg-secondary d-inline-flex align-items-center
+                      justify-content-center mb-3"
+               style="width:80px;height:80px;">
+            <i class="bi bi-person-fill text-white fs-2"></i>
+          </div>
+        {% endif %}
+
+        <h6 class="fw-bold mb-1">{{ lv }}</h6>
+        <p class="text-muted small mb-1">
+          <i class="bi bi-telephone"></i> {{ lv.user.telephone }}
+        </p>
+
+        {% if lv.moyen_livraison %}
+          <span class="badge bg-warning text-dark">
+            {{ lv.get_moyen_livraison_display }}
+          </span>
+        {% endif %}
+
+        {% if lv.is_delivery %}
+          <span class="badge bg-success ms-1">Livreur</span>
+        {% endif %}
+
+      </div>
+      <div class="card-footer text-center bg-white border-0 pb-3">
+        <a href="{% url 'user_detail' lv.pk %}" class="btn btn-outline-dark btn-sm">
+          <i class="bi bi-eye"></i> Voir profil
+        </a>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">Aucun utilisateur actif pour le moment.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

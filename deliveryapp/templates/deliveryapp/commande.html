@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Commandes — {{ request.user }}{% endblock %}
+{% block content %}
+
+{% if form.errors %}
+    <div class="alert alert-danger">
+        {{ form.errors }}
+    </div>
+{% endif %}
+
+{% if request.user.groups.all.0.name == "Client" or request.user.is_superuser  %}
+<!-- Formulaire de commande -->
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div class="mb-3">
+        <label for="nom">Description de la commande</label>
+        <textarea type="text" name="description" id="description" class="form-control" required placeholder="Description de la commande"> </textarea>
+        <div class="text-danger">
+            {{ form.description.errors }}
+        </div>
+    </div>
+    <button type="submit" class="btn btn-dark">
+        Enregistrer
+    </button>
+</form>
+
+<!-- List des commande client -->
+<h4 class="mb-4 mt-4"><i class="bi bi-receipt"></i>Mes commandes</h4>
+<div class="row g-3">
+  {% for cmd in commandes %}
+
+  <!-- modal pour assigner une commande à un livreur -->
+  <div class="modal fade" id="assignModal{{ cmd.id }}" tabindex="-1">
+  <div class="modal-dialog">
+    <form method="POST" action="{% url 'assigner_commande' cmd.id %}">
+        {% csrf_token %}
+
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Assigner un livreur</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+
+            <div class="modal-body">
+                <label>Téléphone du livreur</label>
+                <input type="text" name="telephone" class="form-control" placeholder="Ex: 97000000" required>
+            </div>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn btn-dark">
+                    Valider
+                </button>
+            </div>
+        </div>
+    </form>
+  </div>
+</div>
+<!-- fin du modal -->
+
+  <div class="col-md-4 col-sm-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body text-center">
+
+        <h6 class="fw-bold mb-1">{{ cmd.description }}</h6>
+        <p class="text-muted small mb-1">
+          <i class="bi bi-calendar"></i> {{ cmd.creat_at }}
+        </p>
+
+      </div>
+      <div class="card-footer text-center bg-white border-0 pb-3">
+
+        <i class="bi bi-geo-alt-fill"></i><span class="text-warning"> {{ cmd.id_client.adresse }}</span>
+
+        <br><br>
+
+        {% if not cmd.id_livreur %}
+            <button class="btn btn-sm btn-outline-dark"
+                    data-bs-toggle="modal"
+                    data-bs-target="#assignModal{{ cmd.id }}">
+                Assigner
+            </button>
+        {% else %}
+        <div class="d-flex justify-content-between align-items-center">
+          <small class="text-muted" title="{{ cmd.id_livreur.user.telephone }}">
+              Livreur : <span class="fst-italic fw-bold">{{ cmd.id_livreur.full_name }}</span>
+          </small>
+            <!-- <form method="POST" action="{% url 'assigner_commande' cmd.id %}">
+              <button type="submit" class="btn btn-secondary btn-sm">
+                  Commande Livrée
+              </button>
+            </form> -->
+            <div class="form-check form-switch">
+              <input class="form-check-input"
+                    type="checkbox"
+                    id="switch-{{ cmd.id }}"
+                    onchange="updateCommande('{{ cmd.id }}', '{{ cmd.status }}')"
+
+                    {% if cmd.status == "EN_COURS" or cmd.status == "LIVREE" %} checked {% endif %}
+                    {% if cmd.status == "EN_COURS" or cmd.status == "LIVREE" %} disabled {% endif %}
+              >
+
+              <label class="form-check-label" for="switch-{{ cmd.id }}">
+                {% if cmd.status == "ASSIGNEE" %}
+                    En attente
+                {% elif cmd.status == "EN_COURS" %}
+                    En cours
+                {% elif cmd.status == "CONFIRMEE" %}
+                    Confirmer
+                {% elif cmd.status == "LIVREE" %}
+                    Livrée
+                {% endif %}
+              </label>
+            </div>
+
+
+
+
+
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">Aucune commande active pour le moment.</div>
+    </div>
+  {% endfor %}
+</div>
+
+{% else %}
+<!-- cas d'un livreur -->
+<!-- List des commande client -->
+<h4 class="mb-4 mt-4"><i class="bi bi-cart-fill"></i>Mes Livraisons</h4>
+<div class="row g-3">
+  {% for cmd in commandes %}
+
+  <div class="col-md-4 col-sm-6">
+    <div class="card h-100 shadow-sm">
+      <div class="card-body text-center">
+
+        <h6 class="fw-bold mb-1">{{ cmd.description }}</h6>
+        <p class="text-muted small mb-1">
+          <i class="bi bi-calendar"></i> {{ cmd.creat_at }}
+        </p>
+
+      </div>
+      <div class="card-footer text-center bg-white border-0 pb-3">
+
+        <i class="bi bi-geo-alt-fill"></i><span class="text-warning"> {{ cmd.id_client.adresse }}</span>
+        <br>
+
+        <div class="d-flex justify-content-between align-items-center">
+          <small class="text-muted" title="{{ cmd.id_client.user.telephone }}">
+              Client : <span class="fst-italic fw-bold">{{ cmd.id_client.full_name }} | {{ cmd.id_client.user.telephone }}</span>
+          </small>
+            <div class="form-check form-switch">
+              <input class="form-check-input"
+                    type="checkbox"
+                    id="switch-{{ cmd.id }}"
+                    onchange="updateCommande('{{ cmd.id }}', '{{ cmd.status }}')"
+
+                    {% if cmd.status != "ASSIGNEE" %} checked {% endif %}
+                    {% if cmd.status == "LIVREE" %} disabled {% endif %}
+              >
+
+              <label class="form-check-label" for="switch-{{ cmd.id }}">
+                {% if cmd.status == "ASSIGNEE" %}
+                    Démarrer
+                {% elif cmd.status == "EN_COURS" %}
+                    Confirmer
+                {% elif cmd.status == "CONFIRMEE" %}
+                    Valider
+                {% elif cmd.status == "LIVREE" %}
+                    Livrée
+                {% endif %}
+              </label>
+            </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="alert alert-info">Aucune commande active pour le moment.</div>
+    </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<script src="{% static "assets/js/commande.js" %}"></script>
+{% endblock %}
